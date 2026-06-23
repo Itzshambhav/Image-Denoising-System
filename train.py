@@ -3,7 +3,6 @@ from tensorflow.keras.optimizers import Adam
 from tensorflow.keras.callbacks import (
     ModelCheckpoint,
     ReduceLROnPlateau,
-    EarlyStopping,
     CSVLogger
 )
 
@@ -22,16 +21,16 @@ TRAIN_PATH = "dataset/train"
 
 PATCH_SIZE = 128
 
-BATCH_SIZE = 4
+BATCH_SIZE = 16
 
 EPOCHS = 200
 
-STEPS_PER_EPOCH = 100
+STEPS_PER_EPOCH = 250
 
 LEARNING_RATE = 1e-3
 
 # -------------------------------------------------
-# Generator
+# Dataset Generator
 # -------------------------------------------------
 
 train_generator = image_generator(
@@ -56,7 +55,7 @@ train_dataset = tf.data.Dataset.from_generator(
     output_signature=output_signature
 )
 
-train_dataset = train_dataset.prefetch(1)
+train_dataset = train_dataset.prefetch(tf.data.AUTOTUNE)
 
 # -------------------------------------------------
 # Build Model
@@ -75,13 +74,10 @@ model.summary()
 # -------------------------------------------------
 
 model.compile(
-
     optimizer=Adam(
         learning_rate=LEARNING_RATE
     ),
-
     loss="mse",
-
     metrics=[
         "mae",
         "mse"
@@ -93,41 +89,25 @@ model.compile(
 # -------------------------------------------------
 
 checkpoint = ModelCheckpoint(
-
-    "dncnn_model.keras",
-
+    filepath="dncnn_model.keras",
     monitor="loss",
-
     save_best_only=True,
-
+    save_weights_only=False,
     verbose=1
 )
 
 reduce_lr = ReduceLROnPlateau(
-
     monitor="loss",
-
     factor=0.5,
-
-    patience=3,
-
+    patience=5,
     min_lr=1e-6,
-
     verbose=1
 )
 
-early_stop = EarlyStopping(
-
-    monitor="loss",
-
-    patience=8,
-
-    restore_best_weights=True,
-
-    verbose=1
+csv_logger = CSVLogger(
+    "logs/training_log.csv",
+    append=True
 )
-
-csv_logger = CSVLogger("logs/training_log.csv")
 
 # -------------------------------------------------
 # Training
@@ -136,20 +116,20 @@ csv_logger = CSVLogger("logs/training_log.csv")
 print("\nTraining Started...\n")
 
 history = model.fit(
-
     train_dataset,
-
     epochs=EPOCHS,
-
     steps_per_epoch=STEPS_PER_EPOCH,
-
     callbacks=[
         checkpoint,
         reduce_lr,
-        early_stop,
         csv_logger
-    ]
+    ],
+    verbose=1
 )
+
+# -------------------------------------------------
+# Save Final Model
+# -------------------------------------------------
 
 print("\nTraining Completed Successfully!")
 
