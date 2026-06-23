@@ -1,8 +1,23 @@
+# Virtual Environment
 venv/
-__pycache__/
-logs/
+
+# Dataset
+dataset/
+
+# Trained Models
 *.keras
 *.h5
-*.csv
+
+# Logs
+logs/
+training_log.csv
+
+# Python Cache
+__pycache__/
+*.pyc
+
+# VS Code
+.vscode/
+
+# Jupyter
 .ipynb_checkpoints/
-.DS_Store
